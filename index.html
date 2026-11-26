@@ -10,6 +10,9 @@
   <link rel="preload" href="./847a8651-252b-49c7-a5d9-71d8ee8d3ffa.jpeg" as="image">
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   
+  <!-- LIBRARY EXCEL (SHEETJS) -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+
   <style>
     :root {
       --primary: #0EA5E9; --accent: #1E3A8A; --bg-color: #F8FAFC; 
@@ -79,22 +82,18 @@
     .text-success { color: var(--success); font-weight: 600; }
     .text-danger { color: var(--danger); font-weight: 600; }
 
-    /* PRINT AREA - TERSEMBUNYI BIASA */
+    /* PRINT AREA */
     #print-area { display: none; }
     .letterhead { display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid #000; padding-bottom: 15px; margin-bottom: 20px; }
     .letterhead-title { font-size: 18px; font-weight: bold; margin-bottom: 5px; }
     .letterhead-sub { font-size: 12px; line-height: 1.4; }
     .letterhead-logo { height: 80px; }
     
-    /* BILA PRINT: BUANG TERUS SEMUA BENDA LAIN */
     @media print {
       @page { margin: 10mm; }
       html, body { background: #fff !important; min-height: 0 !important; height: auto !important; }
       body > *:not(#print-area) { display: none !important; }
-      #print-area {
-        display: block !important; background: #fff; padding: 10px;
-        font-family: Arial, sans-serif; color: #000;
-      }
+      #print-area { display: block !important; background: #fff; padding: 10px; font-family: Arial, sans-serif; color: #000; }
       #print-area * { font-family: Arial, sans-serif; }
     }
     
@@ -142,6 +141,7 @@
       <div class="menu-item bos-only" style="display:none;" onclick="tukarPage('cashflow', this)">💰 Cashflow</div>
       <div class="menu-item" onclick="tukarPage('pelanggan', this)">👥 Pelanggan</div>
       <div class="menu-item bos-only" style="display:none;" onclick="tukarPage('pembekal', this)">🚚 Pembekal</div>
+      <div class="menu-item bos-only" style="display:none;" onclick="tukarPage('inventori', this)">📦 Inventori (Stok)</div>
       <div class="menu-item bos-only" style="display:none;" onclick="tukarPage('resit', this)">🧾 Resit & Invoice</div>
       <div class="menu-item" onclick="tukarPage('syif', this)">🗓️ Syif & Tugasan</div>
     </div>
@@ -172,7 +172,7 @@
         <div class="card-panel">
           <div class="flex-between">
             <h2>Rekod Aliran Tunai</h2>
-            <button class="btn-excel" onclick="exportExcel()">📥 Export Excel</button>
+            <button class="btn-excel" onclick="exportExcel()">📥 Export Excel (Semua Data)</button>
           </div>
           <div class="form-row">
             <select id="cf-type">
@@ -251,6 +251,38 @@
         </div>
       </div>
 
+      <!-- ================= PAGE INVENTORI (BARU) ================= -->
+      <div id="page-inventori" class="page-section">
+        <div class="card-panel">
+          <h2>📦 Trek Rekod Inventori (Stok)</h2>
+          <div class="form-row">
+            <input type="text" id="iv-kod" placeholder="Kod Produk (Cth: UMPBES)" style="flex: 1;">
+            <input type="text" id="iv-nama" placeholder="Nama Produk (Cth: Umpan Besar)" style="flex: 2;">
+            <input type="date" id="iv-tarikh">
+            <input type="text" id="iv-pembekal" placeholder="Pembekal">
+          </div>
+          <div class="form-row">
+            <input type="number" id="iv-in" placeholder="Kuantiti (IN)">
+            <input type="number" id="iv-out" placeholder="Kuantiti (OUT)">
+            <input type="number" id="iv-deposit" placeholder="Deposit Belian (RM)" step="0.01">
+            <input type="number" id="iv-jumlah" placeholder="Jumlah Belian (RM)" step="0.01">
+            <button class="btn-save" onclick="simpanInventori()">Simpan Stok</button>
+          </div>
+          <div class="table-responsive">
+            <table id="table-inventori">
+              <thead>
+                <tr>
+                  <th>Kod Produk</th><th>Nama Produk</th><th>Tarikh</th><th>Pembekal</th>
+                  <th>Qty (IN)</th><th>Qty (OUT)</th><th>Deposit (RM)</th><th>Jumlah Belian (RM)</th><th>Tindakan</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <!-- ================= END PAGE INVENTORI ================= -->
+
       <div id="page-resit" class="page-section">
         <div class="card-panel">
           <h2>Buat Resit / Invoice Pelanggan</h2>
@@ -300,7 +332,6 @@
     </div>
   </div>
 
-  <!-- KAWASAN RESIT UNTUK PRINT: letterhead + logo kekal dalam DOM -->
   <div id="print-area">
     <div class="letterhead">
       <div class="letterhead-left">
@@ -327,14 +358,12 @@
     const db = firebase.firestore();
     const BOS_UIDS = ["3Ah8hKjH6Qc54WKIfZN9rTighIO2", "lR7GhSu7HOfQLCEQqBTgXTv7ONm2"]; 
 
-    // Elak kod HTML terselit dalam nama/keterangan
     function esc(str) {
       return String(str == null ? '' : str)
         .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     }
 
-    // ================= LOGIN =================
     function prosesLogin() {
       const email = document.getElementById('login-email').value.trim();
       const password = document.getElementById('login-password').value;
@@ -347,12 +376,11 @@
       if (e.key === 'Enter') prosesLogin();
     });
 
-    // Simpan fungsi "unsubscribe"
     let unsubs = [];
     function stopAllData() { unsubs.forEach(u => u && u()); unsubs = []; }
     function loadAllData() {
       stopAllData();
-      unsubs.push(loadCashflow(), loadPelanggan(), loadSesi(), loadPembekal(), loadSyif());
+      unsubs.push(loadCashflow(), loadPelanggan(), loadSesi(), loadPembekal(), loadInventori(), loadSyif());
     }
 
     auth.onAuthStateChanged((user) => {
@@ -387,6 +415,7 @@
       if(pageName === 'pelanggan') title = "Pelanggan";
       if(pageName === 'kolam') title = "Kolam & Sesi";
       if(pageName === 'pembekal') title = "Pembekal";
+      if(pageName === 'inventori') title = "Inventori (Stok)";
       if(pageName === 'resit') title = "Resit & Invoice";
       if(pageName === 'syif') title = "Syif & Tugasan";
       document.getElementById('page-title').innerText = title;
@@ -405,8 +434,12 @@
       }
     }
 
-    // ================= CASHFLOW =================
+    // ================= CASHFLOW & EXCEL =================
     let cashflowData = [];
+    let pelangganData = [];
+    let sesiData = [];
+    let inventoriData = [];
+
     function simpanCashflow() {
       const type = document.getElementById('cf-type').value;
       const desc = document.getElementById('cf-desc').value.trim();
@@ -415,6 +448,7 @@
       db.collection("cashflow").add({ type, desc, amount, date: new Date().toISOString() })
         .then(() => { document.getElementById('cf-desc').value = ''; document.getElementById('cf-amount').value = ''; });
     }
+
     function loadCashflow() {
       return db.collection("cashflow").orderBy("date", "desc").onSnapshot((snapshot) => {
         const tbody = document.querySelector('#table-cashflow tbody');
@@ -429,18 +463,58 @@
         tbody.innerHTML = rows.join('');
       }, (err) => console.error("Cashflow:", err));
     }
+
     function exportExcel() {
-      if (cashflowData.length === 0) return alert("Tiada data.");
-      let csvContent = "\uFEFFTarikh,Jenis,Keterangan,Jumlah (RM)\n";
-      cashflowData.forEach(row => {
-        const dateStr = new Date(row.date).toLocaleDateString('ms-MY');
-        const jenis = row.type === 'masuk' ? 'Masuk' : 'Keluar';
-        const desc = String(row.desc).replace(/"/g, '""');
-        csvContent += `"${dateStr}","${jenis}","${desc}",${row.amount}\n`;
-      });
-      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-      const link = document.createElement("a"); link.href = URL.createObjectURL(blob);
-      link.download = `Cashflow_${new Date().toISOString().split('T')[0]}.csv`; link.click();
+      if (cashflowData.length === 0 && pelangganData.length === 0 && sesiData.length === 0 && inventoriData.length === 0) {
+        return alert("Tiada data untuk diexport.");
+      }
+      
+      const wb = XLSX.utils.book_new();
+
+      // Sheet 1: Cashflow
+      const dataCf = cashflowData.map(r => ({
+        Tarikh: new Date(r.date).toLocaleDateString('ms-MY'),
+        Jenis: r.type === 'masuk' ? 'Masuk' : 'Keluar',
+        Keterangan: r.desc,
+        'Jumlah (RM)': r.amount
+      }));
+      const wsCf = XLSX.utils.json_to_sheet(dataCf);
+      XLSX.utils.book_append_sheet(wb, wsCf, "Cashflow");
+
+      // Sheet 2: Pelanggan
+      const dataPlg = pelangganData.map(p => ({
+        Nama: p.name,
+        Telefon: p.phone,
+        Status: p.status
+      }));
+      const wsPlg = XLSX.utils.json_to_sheet(dataPlg);
+      XLSX.utils.book_append_sheet(wb, wsPlg, "Pelanggan");
+
+      // Sheet 3: Sesi Mancing
+      const dataSesi = sesiData.map(s => ({
+        Tarikh: new Date(s.date).toLocaleDateString('ms-MY'),
+        Nama: s.nama,
+        Kolam: s.kolam,
+        'Harga (RM)': s.harga
+      }));
+      const wsSesi = XLSX.utils.json_to_sheet(dataSesi);
+      XLSX.utils.book_append_sheet(wb, wsSesi, "Sesi Mancing");
+
+      // Sheet 4: Inventori (Mengikut format PDF)
+      const dataInv = inventoriData.map(i => ({
+        'KOD PRODUK': i.kod,
+        'NAMA PRODUK': i.nama,
+        'TARIKH': new Date(i.tarikh).toLocaleDateString('ms-MY'),
+        'PEMBEKAL': i.pembekal,
+        'KUANTITI (IN)': i.qtyIn,
+        'KUANTITI (OUT)': i.qtyOut,
+        'DEPOSIT BELIAN': i.deposit,
+        'JUMLAH BELIAN': i.jumlah
+      }));
+      const wsInv = XLSX.utils.json_to_sheet(dataInv);
+      XLSX.utils.book_append_sheet(wb, wsInv, "Inventori (Stok)");
+
+      XLSX.writeFile(wb, `Data_Kolam_${new Date().toISOString().split('T')[0]}.xlsx`);
     }
 
     // ================= PELANGGAN =================
@@ -455,9 +529,9 @@
     function loadPelanggan() {
       return db.collection("pelanggan").onSnapshot((snapshot) => {
         const tbody = document.querySelector('#table-pelanggan tbody');
-        const rows = []; let count = 0;
+        const rows = []; let count = 0; pelangganData = [];
         snapshot.forEach((doc) => {
-          const data = doc.data(); count++;
+          const data = doc.data(); count++; pelangganData.push(data);
           rows.push(`<tr><td>${esc(data.name)}</td><td>${esc(data.phone)}</td><td>${esc(data.status)}</td></tr>`);
         });
         tbody.innerHTML = rows.join('');
@@ -477,11 +551,11 @@
     function loadSesi() {
       return db.collection("sesi").orderBy("date", "desc").onSnapshot((snapshot) => {
         const tbody = document.querySelector('#table-sesi tbody');
-        const rows = [];
+        const rows = []; sesiData = [];
         const todayStr = new Date().toDateString();
         let sesiHariIni = 0, hasilHariIni = 0;
         snapshot.forEach((doc) => {
-          const data = doc.data();
+          const data = doc.data(); sesiData.push(data);
           const d = new Date(data.date);
           if (d.toDateString() === todayStr) { sesiHariIni++; hasilHariIni += Number(data.harga) || 0; }
           const timeStr = d.toLocaleTimeString('ms-MY', { hour: '2-digit', minute:'2-digit' });
@@ -516,6 +590,51 @@
         });
         tbody.innerHTML = rows.join('');
       }, (err) => console.error("Pembekal:", err));
+    }
+
+    // ================= INVENTORI =================
+    function simpanInventori() {
+      const kod = document.getElementById('iv-kod').value.trim();
+      const nama = document.getElementById('iv-nama').value.trim();
+      const tarikh = document.getElementById('iv-tarikh').value;
+      const pembekal = document.getElementById('iv-pembekal').value.trim();
+      const qtyIn = parseFloat(document.getElementById('iv-in').value) || 0;
+      const qtyOut = parseFloat(document.getElementById('iv-out').value) || 0;
+      const deposit = parseFloat(document.getElementById('iv-deposit').value) || 0;
+      const jumlah = parseFloat(document.getElementById('iv-jumlah').value) || 0;
+
+      if (!kod || !nama || !tarikh) return alert("Sila isi Kod, Nama, dan Tarikh.");
+      
+      db.collection("inventori").add({ kod, nama, tarikh, pembekal, qtyIn, qtyOut, deposit, jumlah, date: new Date().toISOString() })
+        .then(() => { 
+          ['iv-kod', 'iv-nama', 'iv-tarikh', 'iv-pembekal', 'iv-in', 'iv-out', 'iv-deposit', 'iv-jumlah'].forEach(id => document.getElementById(id).value = '');
+        });
+    }
+
+    function loadInventori() {
+      return db.collection("inventori").orderBy("tarikh", "desc").onSnapshot((snapshot) => {
+        const tbody = document.querySelector('#table-inventori tbody');
+        const rows = []; inventoriData = [];
+        snapshot.forEach((doc) => {
+          const data = doc.data(); inventoriData.push(data);
+          rows.push(`<tr>
+            <td>${esc(data.kod)}</td>
+            <td>${esc(data.nama)}</td>
+            <td>${new Date(data.tarikh).toLocaleDateString('ms-MY')}</td>
+            <td>${esc(data.pembekal)}</td>
+            <td class="text-success">${data.qtyIn}</td>
+            <td class="text-danger">${data.qtyOut}</td>
+            <td>RM ${data.deposit.toFixed(2)}</td>
+            <td>RM ${data.jumlah.toFixed(2)}</td>
+            <td><button class="btn-print" style="background:var(--danger)" onclick="padamInventori('${doc.id}')">Buang</button></td>
+          </tr>`);
+        });
+        tbody.innerHTML = rows.join('');
+      }, (err) => console.error("Inventori:", err));
+    }
+
+    function padamInventori(id) {
+      if (confirm("Padam rekod stok ini?")) db.collection("inventori").doc(id).delete();
     }
 
     // ================= FUNGSI CETAK =================
