@@ -1,4 +1,4 @@
-const CACHE_NAME = 'udang-sahabat-v20'; // Naikkan version
+const CACHE_NAME = 'udang-sahabat-v21'; // Naikkan version
 const ASSETS = [
   './',
   './index.html',
@@ -9,6 +9,7 @@ const ASSETS = [
   './resit.js',
   './gaji.js',
   './excel.js',
+  './invoice.js',
   './firebase-config.js',
   './847a8651-252b-49c7-a5d9-71d8ee8d3ffa.jpeg' // Gambar logo
 ];
