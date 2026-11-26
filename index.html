@@ -49,7 +49,8 @@
       <div class="menu-item" onclick="tukarPage('pelanggan', this)">👥 Pelanggan</div>
       <div class="menu-item bos-only" style="display:none;" onclick="tukarPage('pembekal', this)">🚚 Pembekal</div>
       <div class="menu-item bos-only" style="display:none;" onclick="tukarPage('inventori', this)">📦 Inventori (Stok)</div>
-      <div class="menu-item bos-only" style="display:none;" onclick="tukarPage('resit', this)">🧾 Resit & Invoice</div>
+      <div class="menu-item bos-only" style="display:none;" onclick="tukarPage('resit', this)">🧾 Resit</div>
+      <div class="menu-item bos-only" style="display:none;" onclick="tukarPage('invoice', this)">📄 Invois (Upload)</div>
       <div class="menu-item" onclick="tukarPage('syif', this)">🗓️ Syif & Tugasan</div>
     </div>
 
@@ -89,13 +90,36 @@
               <option value="masuk">🟢 Duit Masuk (+)</option>
               <option value="keluar">🔴 Duit Keluar (-)</option>
             </select>
-            <input type="text" id="cf-desc" placeholder="Keterangan (Cth: Jual udang 5kg)">
+            <select id="cf-desc">
+              <option value="Servis Memancing">Servis Memancing</option>
+              <option value="Sewa Rod Pancing">Sewa Rod Pancing</option>
+              <option value="Beli Umpan Punpun">Beli Umpan Punpun</option>
+            </select>
+            <select id="cf-payment">
+              <option value="Cash">Cash</option>
+              <option value="Online Transfer">Online Transfer</option>
+              <option value="QR Bank">QR Bank</option>
+            </select>
+            <select id="cf-bank">
+              <option value="-">- Tiada -</option>
+              <option value="Maybank">Maybank</option>
+              <option value="CIMB">CIMB</option>
+              <option value="Hong Leong Bank">Hong Leong Bank</option>
+              <option value="Bank Islam">Bank Islam</option>
+              <option value="TNG eWallet">TNG eWallet</option>
+              <option value="Wise">Wise</option>
+            </select>
+            <select id="cf-salesperson">
+              <option value="Rojaanis">Rojaanis</option>
+              <option value="Husni">Husni</option>
+              <option value="Alom">Alom</option>
+            </select>
             <input type="number" id="cf-amount" placeholder="Jumlah (RM)">
             <button class="btn-save" onclick="simpanCashflow()">Simpan</button>
           </div>
           <div class="table-responsive">
             <table id="table-cashflow">
-              <thead><tr><th>Tarikh</th><th>Keterangan</th><th>Jumlah (RM)</th></tr></thead>
+              <thead><tr><th>Tarikh</th><th>Keterangan</th><th>Bayaran</th><th>Staff</th><th>Jumlah (RM)</th></tr></thead>
               <tbody></tbody>
             </table>
           </div>
@@ -216,7 +240,11 @@
               <option value="BANK IN">BANK IN</option>
               <option value="ONLINE TRANSFER">ONLINE TRANSFER</option>
             </select>
-            <input type="text" id="rs-salesperson" placeholder="Salesperson / Staff" value="Admin">
+            <select id="rs-salesperson">
+              <option value="Rojaanis">Rojaanis</option>
+              <option value="Husni">Husni</option>
+              <option value="Alom">Alom</option>
+            </select>
           </div>
 
           <div class="form-row" style="margin-top: 20px;">
@@ -243,6 +271,31 @@
           <div class="flex-between" style="margin-top: 20px; border-top: 1px solid #E2E8F0; padding-top: 20px;">
             <h3>Grand Total: <span id="resit-grandtotal" style="color: var(--primary);">RM 0.00</span></h3>
             <button class="btn-excel" onclick="cetakResitPelanggan()" style="background-color: var(--accent);">🖨️ Cetak Resit (Template Ezi-Payroll)</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- PAGE INVOICE (BARU) -->
+      <div id="page-invoice" class="page-section">
+        <div class="card-panel">
+          <h2>📄 Upload Invois Syarikat</h2>
+          <p class="small" style="margin-bottom: 15px;">Muat naik gambar atau fail PDF invoice yang diterima. Sistem akan simpan fail ini ke dalam database.</p>
+          
+          <div class="form-row">
+            <input type="text" id="inv-company" placeholder="Nama Syarikat" style="flex: 2;">
+            <input type="text" id="inv-desc" placeholder="Keterangan Ringkas (Cth: Beli Umpan Punpun)">
+            <input type="number" id="inv-amount" placeholder="Jumlah (RM)">
+          </div>
+          <div class="form-row">
+            <input type="file" id="inv-file" accept="image/*,application/pdf" style="background: #F8FAFC; padding: 10px;">
+            <button class="btn-save" onclick="uploadInvoice()">Upload Fail</button>
+          </div>
+          
+          <div class="table-responsive">
+            <table id="table-invoice">
+              <thead><tr><th>Tarikh</th><th>Syarikat</th><th>Keterangan</th><th>Jumlah</th><th>Tindakan</th></tr></thead>
+              <tbody></tbody>
+            </table>
           </div>
         </div>
       </div>
@@ -280,6 +333,7 @@
   <script src="app.js"></script>
   <script src="inventori.js"></script>
   <script src="resit.js"></script>
+  <script src="invoice.js"></script> <!-- FAIL BARU -->
   <script src="gaji.js"></script>
   <script src="excel.js"></script>
 
