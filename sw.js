@@ -1,4 +1,4 @@
-const CACHE_NAME = 'udang-sahabat-v21'; // Naikkan version
+const CACHE_NAME = 'udang-sahabat-v22'; // Naikkan version
 const ASSETS = [
   './',
   './index.html',
