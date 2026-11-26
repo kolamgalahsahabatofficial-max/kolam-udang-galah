@@ -3,7 +3,6 @@ const auth = firebase.auth();
 const db = firebase.firestore();
 const BOS_UIDS = ["3Ah8hKjH6Qc54WKIfZN9rTighIO2", "lR7GhSu7HOfQLCEQqBTgXTv7ONm2"]; 
 
-// Data Global (Supaya boleh diakses oleh fail lain)
 let cashflowData = [];
 let pelangganData = [];
 let sesiData = [];
@@ -31,7 +30,10 @@ let unsubs = [];
 function stopAllData() { unsubs.forEach(u => u && u()); unsubs = []; }
 function loadAllData() {
   stopAllData();
-  unsubs.push(loadCashflow(), loadPelanggan(), loadSesi(), loadPembekal(), loadSyif(), loadInventori(), loadGaji());
+  unsubs.push(
+    loadCashflow(), loadPelanggan(), loadSesi(), loadPembekal(), 
+    loadSyif(), loadInventori(), loadGaji(), loadInvoice() // tambah loadInvoice
+  );
 }
 
 auth.onAuthStateChanged((user) => {
@@ -67,7 +69,8 @@ function tukarPage(pageName, element) {
   if(pageName === 'kolam') title = "Kolam & Sesi";
   if(pageName === 'pembekal') title = "Pembekal";
   if(pageName === 'inventori') title = "Inventori (Stok)";
-  if(pageName === 'resit') title = "Resit & Invoice";
+  if(pageName === 'resit') title = "Resit";
+  if(pageName === 'invoice') title = "Upload Invois";
   if(pageName === 'syif') title = "Syif & Tugasan";
   document.getElementById('page-title').innerText = title;
 }
@@ -85,15 +88,25 @@ function tukarStatus() {
   }
 }
 
-// CASHFLOW
+// CASHFLOW (DIKEMASKINI DENGAN BUTIRAN BARU)
 function simpanCashflow() {
   const type = document.getElementById('cf-type').value;
-  const desc = document.getElementById('cf-desc').value.trim();
+  const desc = document.getElementById('cf-desc').value;
+  const payment = document.getElementById('cf-payment').value;
+  const bank = document.getElementById('cf-bank').value;
+  const salesperson = document.getElementById('cf-salesperson').value;
   const amount = parseFloat(document.getElementById('cf-amount').value);
+  
   if (!desc || isNaN(amount)) return alert("Sila isi keterangan & jumlah.");
-  db.collection("cashflow").add({ type, desc, amount, date: new Date().toISOString() })
-    .then(() => { document.getElementById('cf-desc').value = ''; document.getElementById('cf-amount').value = ''; });
+  
+  db.collection("cashflow").add({ 
+    type, desc, payment, bank, salesperson, amount, 
+    date: new Date().toISOString() 
+  }).then(() => { 
+    document.getElementById('cf-amount').value = ''; 
+  });
 }
+
 function loadCashflow() {
   return db.collection("cashflow").orderBy("date", "desc").onSnapshot((snapshot) => {
     const tbody = document.querySelector('#table-cashflow tbody');
@@ -103,7 +116,15 @@ function loadCashflow() {
       const dateStr = new Date(data.date).toLocaleDateString('ms-MY', { day: '2-digit', month: 'short', hour: '2-digit', minute:'2-digit' });
       const sign = data.type === 'masuk' ? '+' : '-';
       const color = data.type === 'masuk' ? 'text-success' : 'text-danger';
-      rows.push(`<tr><td>${dateStr}</td><td>${esc(data.desc)}</td><td class="${color}">${sign} RM ${Number(data.amount).toFixed(2)}</td></tr>`);
+      const bankStr = data.bank && data.bank !== '-' ? ` (${data.bank})` : '';
+      
+      rows.push(`<tr>
+        <td>${dateStr}</td>
+        <td>${esc(data.desc)}</td>
+        <td>${esc(data.payment || '-')}${bankStr}</td>
+        <td>${esc(data.salesperson || '-')}</td>
+        <td class="${color}">${sign} RM ${Number(data.amount).toFixed(2)}</td>
+      </tr>`);
     });
     tbody.innerHTML = rows.join('');
   }, (err) => console.error("Cashflow:", err));
